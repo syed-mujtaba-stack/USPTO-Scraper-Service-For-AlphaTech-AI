@@ -1,18 +1,21 @@
 # USPTO Scraper Service For AlphaTech AI
 
-A powerful Node.js + Express.js microservice that uses Playwright to scrape trademark search results from the USPTO website.
+A production-ready Node.js + Express.js microservice that uses Playwright to scrape trademark search results from the USPTO website. Optimized for Vercel deployment.
 
 ## Features
 
-- Health check endpoint with cache status
+- Health check endpoint with cache status and environment info
 - Advanced trademark search scraping with pagination and limits
 - In-memory caching for performance (TTL configurable)
 - Rate limiting to prevent abuse
 - Comprehensive data extraction (8+ fields per record)
 - Robust error handling with mock data fallback
 - Headless browser mode for production
+- CORS support for web applications
+- Timestamped logging for monitoring
 - Graceful shutdown support
 - Docker support
+- **Vercel Serverless Ready**
 
 ## Installation
 
@@ -20,9 +23,19 @@ A powerful Node.js + Express.js microservice that uses Playwright to scrape trad
 2. Run `npm install`
 3. Install Playwright browsers: `npx playwright install chromium`
 
+## Configuration
+
+Configure via `.env` file or Vercel environment variables:
+- `PORT`: Server port (default: 3000, auto-set by Vercel)
+- `CACHE_TTL`: Cache time-to-live in ms (default: 1800000 for Vercel)
+- `RATE_LIMIT_WINDOW`: Rate limit window in minutes (default: 10)
+- `RATE_LIMIT_MAX`: Max requests per window (default: 5)
+- `HEADLESS`: Run browser in headless mode (default: true)
+- `ALLOWED_ORIGINS`: Comma-separated allowed CORS origins (default: *)
+
 ## Usage
 
-### Start the server
+### Start the server locally
 
 ```bash
 npm start
@@ -31,7 +44,7 @@ npm start
 ### Endpoints
 
 - **GET /health**
-  - Returns: `{ "status": "ok", "service": "USPTO Scraper", "cacheSize": 0 }`
+  - Returns: `{ "status": "ok", "service": "USPTO Scraper", "cacheSize": 0, "timestamp": "...", "environment": "production" }`
 
 - **POST /scrape-uspto**
   - Body: `{ "searchQuery": "Nike", "maxPages": 1, "limit": 100 }`
@@ -59,17 +72,36 @@ Each trademark record includes:
 
 Basic search:
 ```bash
-curl -X POST http://localhost:3000/scrape-uspto \
+curl -X POST https://your-vercel-app.vercel.app/scrape-uspto \
   -H "Content-Type: application/json" \
   -d '{"searchQuery": "Nike"}'
 ```
 
 Advanced search with pagination:
 ```bash
-curl -X POST http://localhost:3000/scrape-uspto \
+curl -X POST https://your-vercel-app.vercel.app/scrape-uspto \
   -H "Content-Type: application/json" \
   -d '{"searchQuery": "Apple", "maxPages": 3, "limit": 50}'
 ```
+
+## Deployment to Vercel
+
+1. **Connect Repository**: Link your GitHub repository to Vercel
+2. **Environment Variables**: Set the following in Vercel dashboard:
+   - `CACHE_TTL`: 1800000
+   - `RATE_LIMIT_WINDOW`: 10
+   - `RATE_LIMIT_MAX`: 5
+   - `HEADLESS`: true
+   - `ALLOWED_ORIGINS`: https://your-frontend-domain.vercel.app (optional)
+3. **Build Settings**: Vercel will auto-detect Node.js and use `vercel.json`
+4. **Deploy**: Push to main branch or deploy manually
+
+### Vercel-specific Notes
+
+- **Serverless Functions**: Each request runs in isolation (cache is per-function)
+- **Timeout**: 30 seconds max per request (configured in vercel.json)
+- **Cold Starts**: First request may be slower due to Playwright initialization
+- **Memory**: Monitor usage; scraping can be memory-intensive
 
 ## Deployment to Render.com
 
@@ -94,18 +126,11 @@ docker run -p 3000:3000 uspto-scraper
 
 Use the curl command above to test the scraping endpoint.
 
-## Configuration
-
-Configure via `.env` file:
-- `PORT`: Server port (default: 3000)
-- `CACHE_TTL`: Cache time-to-live in ms (default: 3600000)
-- `RATE_LIMIT_WINDOW`: Rate limit window in minutes (default: 15)
-- `RATE_LIMIT_MAX`: Max requests per window (default: 10)
-- `HEADLESS`: Run browser in headless mode (default: true)
-
 ## Performance & Security
 
-- **Caching**: Results are cached for 1 hour to reduce load on USPTO servers
-- **Rate Limiting**: 10 requests per 15 minutes per IP to prevent abuse
-- **Headless Mode**: Runs in headless for better performance in production
-- **Error Handling**: Graceful fallbacks and comprehensive logging
+- **Caching**: Results cached for 30 minutes in production to reduce USPTO load
+- **Rate Limiting**: 5 requests per 10 minutes per IP to prevent abuse
+- **Headless Mode**: Optimized for production deployment
+- **CORS**: Configurable origin restrictions
+- **Logging**: Structured logs with timestamps for monitoring
+- **Error Handling**: Graceful fallbacks with comprehensive error reporting
